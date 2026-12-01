@@ -222,6 +222,10 @@ void I_InitGraphics(void) {
   first = 0;
   I_AtExit(I_ShutdownGraphics, true);
   I_UpdateVideoMode();
+  nbt_doom::PlatformState* st = nbt_doom::platform_state();
+  if (st && st->lifecycle && !st->lifecycle->send_ready()) {
+    I_Error("Failed to send startup heartbeat after graphics initialization");
+  }
 }
 
 void I_ShutdownGraphics(void) {

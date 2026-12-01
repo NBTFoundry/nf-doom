@@ -270,7 +270,7 @@ void I_ExeptionBegin(ExeptionsList_t exception_index) {
 void I_ExeptionEnd(void) {}
 void I_ExeptionProcess(void) {}
 
-void I_Init(void) {
+static void init_system(void) {
   if (fastdemo) {
     I_GetTime = I_GetTime_FastDemo;
     I_TickElapsedTime = I_TickElapsedTime_FastDemo;
@@ -289,8 +289,17 @@ void I_Init(void) {
   R_InitInterpolation();
 }
 
+void I_Init(void) {
+  // WAD and game data initialization has finished. Audio setup can block.
+  nbt_doom::PlatformState* st = nbt_doom::platform_state();
+  if (st && st->lifecycle && !st->lifecycle->send_ready()) {
+    I_Error("Failed to send startup heartbeat before audio initialization");
+  }
+  init_system();
+}
+
 void I_Init2(void) {
-  I_Init();
+  init_system();
   force_singletics_to = gametic + BACKUPTICS;
 }
 
