@@ -38,9 +38,13 @@ extern int messageToPrint;         /* m_menu.c: a message is on screen */
 extern dboolean messageNeedsInput; /* m_menu.c: it waits for y or n */
 }
 
+#undef glBlendFunc
+
 namespace {
 
 int g_gl_inited = 0;
+bool g_blend_requested = false;
+bool g_blend_overwrites = true;
 
 }  // namespace
 
@@ -88,6 +92,33 @@ void platform_shutdown() {
 }  // namespace nbt_doom
 
 extern "C" {
+
+void doom_glEnable(GLenum cap) {
+  if (cap == GL_BLEND) {
+    g_blend_requested = true;
+    if (g_blend_overwrites) return;
+  }
+  nbt_glEnable(cap);
+}
+
+void doom_glDisable(GLenum cap) {
+  if (cap == GL_BLEND) g_blend_requested = false;
+  nbt_glDisable(cap);
+}
+
+void doom_glBlendFunc(GLenum source, GLenum dest) {
+  glBlendFunc(source, dest);
+  // PrBoom uses the default additive blend equation. ONE, ZERO overwrites
+  // the destination, so the GPU can render that pass with blending disabled.
+  const bool overwrites = source == GL_ONE && dest == GL_ZERO;
+  if (overwrites == g_blend_overwrites) return;
+  g_blend_overwrites = overwrites;
+  if (!g_blend_requested) return;
+  if (overwrites)
+    nbt_glDisable(GL_BLEND);
+  else
+    nbt_glEnable(GL_BLEND);
+}
 
 int render_vsync = 1;
 int render_screen_multiply = 1;
@@ -202,6 +233,8 @@ void I_UpdateVideoMode(void) {
   I_InitScreenResolution();
 
   if (!g_gl_inited) {
+    g_blend_requested = false;
+    g_blend_overwrites = true;
     nbt::app::log_stage("gld_Init");
     gld_Init(SCREENWIDTH, SCREENHEIGHT);
     g_gl_inited = 1;
