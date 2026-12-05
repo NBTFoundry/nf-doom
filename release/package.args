@@ -45,3 +45,8 @@ Includes the Doom shareware episode (doom1.wad): id Software's game data, not un
 --text=
 --text
 Source, licences and notices: https://github.com/NBTFoundry/nf-doom
+
+--icon
+release/icon.png
+--name
+Doom
