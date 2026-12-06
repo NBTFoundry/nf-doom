@@ -226,7 +226,10 @@ void I_InitSound(void) {
 
   nbt::app::AudioMixer* mixer = get_mixer();
   if (mixer) {
+    nbt::app::log_stage("I_InitSound.mixer");
     mixer->init(snd_samplerate, true);
+    nbt_doom::PlatformState* st = nbt_doom::platform_state();
+    if (st && st->lifecycle) (void)st->lifecycle->send_ready();
     const char* no_audio = getenv("NBT_NO_AUDIO");
     if (!mixer->audio_active() && !(no_audio && no_audio[0] == '1')) {
       /* No device (1.0.5 in the car: libasound did not load, then a crash
@@ -239,6 +242,7 @@ void I_InitSound(void) {
     }
     snd_samplerate = mixer->sample_rate();
     nbt::app::log_debug("I_InitSound rate=%d frag=%d", snd_samplerate, snd_samplecount);
+    nbt::app::log_stage("I_InitSound.music");
     I_InitMusic();
   }
   I_AtExit(I_ShutdownSound, true);
