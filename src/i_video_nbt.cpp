@@ -66,7 +66,7 @@ void platform_apply_settings(const AppSettings& settings) {
   st->settings_applied = true;
 
   autorun = settings.always_run ? 1 : 0;
-  rendering_stats = 0; /* Show FPS: the overlay's counter (DoomVideo::apply_settings) */
+  rendering_stats = 0; /* Show FPS: the kit's counter over the frame (DoomVideo::apply_settings) */
 
   if (st->sound) st->sound->set_muted(!settings.sound);
   if (st->idrive) st->idrive->set_settings(settings);
@@ -225,7 +225,7 @@ void I_UpdateVideoMode(void) {
     } else {
       nbt_doom::settings_defaults(&cfg);
     }
-    if (!st->video->init(st->lifecycle ? st->lifecycle->surface_id() : 0, cfg)) {
+    if (!st->lifecycle || !st->video->init(*st->lifecycle, cfg)) {
       I_Error("Failed to initialize Screen/EGL GLES2 surface");
     }
   }

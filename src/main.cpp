@@ -181,7 +181,7 @@ int main(int argc, char** argv) {
   /* Initialize native display + EGL + GLES2 shaders before signaling ready so
    * NBT Manager sees a live rendering context immediately after 'R'. */
   nbt::app::log_stage("video.init");
-  if (!video.init(lifecycle.surface_id(), settings)) {
+  if (!video.init(lifecycle, settings)) {
     nbt::app::log_info("video.init failed");
     g_clean_exit = 1;
     nbt_doom::platform_shutdown();

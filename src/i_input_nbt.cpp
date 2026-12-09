@@ -171,14 +171,12 @@ void I_StartTic(void) {
     st->gamepad->set_sink(NULL);
     /* The pad's own name when it is plugged in (bridge 1.5 gives its family). */
     if (st->gamepad->take_pad_change() && st->video) {
-      char text[64];
       const int family = st->gamepad->pad_family();
       if (family >= 0) {
-        snprintf(text, sizeof(text), "%s connected", nbt::frontend::input_name(family));
+        st->video->notice(nbt::ui::kit::K_PAD_CONNECTED, nbt::frontend::input_name(family), now);
       } else {
-        snprintf(text, sizeof(text), "Gamepad unplugged: the iDrive controller plays");
+        st->video->notice(nbt::ui::kit::K_PAD_UNPLUGGED, NULL, now);
       }
-      st->video->notice(text, now);
     }
   }
   if (st->video) {

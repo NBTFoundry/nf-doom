@@ -5,8 +5,11 @@
 #include <stdint.h>
 
 #include "doom_settings.hpp"
+#include "nbt/app/lifecycle.hpp"
 #include "nbt/app/video.hpp"
-#include "nbt/frontend/overlay.hpp"
+#include "nbt/ui/kit_text.hpp"
+#include "nbt/ui/page.hpp"
+#include "nbt/ui/window.hpp"
 
 namespace nbt_doom {
 
@@ -33,28 +36,30 @@ struct HostInputState {
 /* PrBoom+'s render size for a window: the window itself, at least 320x200. */
 void compute_logical_resolution(int win_w, int win_h, int* out_w, int* out_h);
 
-/* The SDK's window with Doom's rendering set-up: the GLES2 shim's batch,
- * viewport mapping and gamma from the brightness setting; the front end's
- * overlay over each frame for notices and the Show FPS counter. */
+/* The SDK's window (its UI kit's, in NBT Manager's theme and language) with
+ * Doom's rendering set-up: the GLES2 shim's batch, viewport mapping and
+ * gamma from the brightness setting; over Doom's frame, only when there is
+ * one, a notice and the Show FPS counter. */
 class DoomVideo {
  public:
   DoomVideo();
   ~DoomVideo();
 
-  bool init(int surface_id, const AppSettings& settings);
+  bool init(nbt::app::Lifecycle& lifecycle, const AppSettings& settings);
   void apply_settings(const AppSettings& settings);
   void begin_frame() {}
-  /* The overlay over Doom's frame, then the swap. */
+  /* The notice and the counter over Doom's frame, then the swap. */
   void swap();
   void shutdown();
-  /* A line at the bottom of the screen for 3 seconds (a pad plugged in). */
-  void notice(const char* text, uint64_t now_ms);
+  /* One of the kit's texts at the bottom of the screen for 3 seconds (a pad
+   * plugged in), in the language shown; logged in English. */
+  void notice(nbt::ui::kit::TextId id, const char* arg, uint64_t now_ms);
 
   void poll_host_events(HostInputState* out);
 
-  bool ready() const { return video_.ready() && batch_ready_; }
-  int window_width() const { return video_.window_width(); }
-  int window_height() const { return video_.window_height(); }
+  bool ready() const { return window_.has_window() && batch_ready_; }
+  int window_width() { return window_.video().window_width(); }
+  int window_height() { return window_.video().window_height(); }
   int logical_width() const { return log_w_; }
   int logical_height() const { return log_h_; }
 
@@ -63,18 +68,17 @@ class DoomVideo {
   DoomVideo& operator=(const DoomVideo&);
 
   void update_viewport_mapping(const AppSettings& settings);
-  void draw_overlay(uint64_t now_ms);
 
-  nbt::app::VideoEgl video_;
-  nbt::frontend::Overlay overlay_;
+  nbt::ui::Window window_;
+  nbt::ui::Page page_;
   bool batch_ready_;
-  bool overlay_ready_;
   bool show_fps_;
   int log_w_;
   int log_h_;
   unsigned frames_, fps_;
   uint64_t fps_since_ms_;
-  char notice_[96];
+  char notice_[160];
+  char fps_text_[32];
   uint64_t notice_until_ms_;
 };
 

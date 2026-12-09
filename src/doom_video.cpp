@@ -42,7 +42,6 @@ void compute_logical_resolution(int win_w, int win_h, int* out_w, int* out_h) {
 
 DoomVideo::DoomVideo()
     : batch_ready_(false),
-      overlay_ready_(false),
       show_fps_(false),
       log_w_(640),
       log_h_(480),
@@ -50,37 +49,17 @@ DoomVideo::DoomVideo()
       fps_(0),
       fps_since_ms_(0),
       notice_until_ms_(0) {
-  notice_[0] = '\0';
+  notice_[0] = fps_text_[0] = '\0';
+  page_.backdrop = nbt::ui::kBackdropNone;
 }
 
-void DoomVideo::notice(const char* text, uint64_t now_ms) {
-  snprintf(notice_, sizeof(notice_), "%s", text ? text : "");
+void DoomVideo::notice(nbt::ui::kit::TextId id, const char* arg, uint64_t now_ms) {
+  char logged[sizeof(notice_)];
+  nbt::ui::textf(logged, sizeof(logged),
+                 nbt::ui::text_in(nbt::ui::kit::kTexts, id, nbt::ui::kEnglish), arg);
+  nbt::ui::textf(notice_, sizeof(notice_), nbt::ui::kit::word(id), arg);
   notice_until_ms_ = now_ms + 3000;
-  nbt::app::log_info("%s", notice_);
-}
-
-void DoomVideo::draw_overlay(uint64_t now_ms) {
-  const bool fps = show_fps_;
-  const bool note = notice_[0] && now_ms < notice_until_ms_;
-  if (!overlay_ready_ || (!fps && !note)) return;
-  const int w = video_.window_width(), h = video_.window_height();
-  const int scale = nbt::frontend::Overlay::scale_for(h);
-  const int line = nbt::frontend::Overlay::kGlyph * scale;
-  overlay_.begin(w, h);
-  if (fps) {
-    char text[16];
-    snprintf(text, sizeof(text), "%u fps", fps_);
-    const int tw = nbt::frontend::Overlay::text_width(text, scale);
-    overlay_.box(w - tw - line, line / 2, tw + line / 2, line + line / 2, 0x00000099u);
-    overlay_.text(w - tw - line * 3 / 4, line * 3 / 4, scale, text, 0xffffffffu);
-  }
-  if (note) {
-    const int tw = nbt::frontend::Overlay::text_width(notice_, scale);
-    const int x = (w - tw) / 2, y = h - 3 * line;
-    overlay_.box(x - line, y - line / 2, tw + 2 * line, 2 * line, 0x000000c0u);
-    overlay_.text(x, y, scale, notice_, 0xffffffffu);
-  }
-  overlay_.end();
+  nbt::app::log_info("%s", logged);
 }
 
 void DoomVideo::swap() {
@@ -91,8 +70,17 @@ void DoomVideo::swap() {
     frames_ = 0;
     fps_since_ms_ = now;
   }
-  draw_overlay(now);
-  video_.swap();
+  /* Nothing over the frame (the usual case): no GL call at all. */
+  page_.toast = notice_[0] && now < notice_until_ms_ ? notice_ : NULL;
+  page_.badge = NULL;
+  if (show_fps_) {
+    char fps[12];
+    snprintf(fps, sizeof(fps), "%u", fps_);
+    nbt::ui::textf(fps_text_, sizeof(fps_text_), nbt::ui::kit::word(nbt::ui::kit::K_FPS), fps);
+    page_.badge = fps_text_;
+  }
+  window_.draw_over(page_, now);
+  window_.video().swap();
 }
 
 DoomVideo::~DoomVideo() {
@@ -100,17 +88,21 @@ DoomVideo::~DoomVideo() {
 }
 
 void DoomVideo::update_viewport_mapping(const AppSettings& settings) {
-  const int w = video_.window_width();
-  const int h = video_.window_height();
+  const int w = window_.video().window_width();
+  const int h = window_.video().window_height();
   gles2_set_viewport_mapping(w, h, log_w_, log_h_, 0, 0, w, h);
   gles2_set_gamma(brightness_to_gamma(settings.brightness));
 }
 
-bool DoomVideo::init(int surface_id, const AppSettings& settings) {
+bool DoomVideo::init(nbt::app::Lifecycle& lifecycle, const AppSettings& settings) {
   shutdown();
-  const nbt::app::VideoConfig config = {"NBT Doom (Host GLES2)", 1280, 480};
-  if (!video_.init(surface_id, &config)) return false;
-  compute_logical_resolution(video_.window_width(), video_.window_height(), &log_w_, &log_h_);
+  /* Doom draws through the GLES2 shim, which counts on its GL state staying
+   * as it set it: the notice and the counter put it back. */
+  const nbt::ui::WindowConfig config = {"NBT Doom", 1280, 480, true, NULL, 0};
+  if (!window_.open(lifecycle, config) || !window_.has_window()) return false;
+  window_.keep_gl_state(true);
+  compute_logical_resolution(window_.video().window_width(), window_.video().window_height(), &log_w_,
+                             &log_h_);
   update_viewport_mapping(settings);
   nbt::app::log_stage("video.shaders");
   if (!gles2_batch_init()) {
@@ -119,9 +111,6 @@ bool DoomVideo::init(int surface_id, const AppSettings& settings) {
     return false;
   }
   batch_ready_ = true;
-  /* Notices and the FPS counter only: Doom plays without them. */
-  overlay_ready_ = overlay_.init();
-  if (!overlay_ready_) nbt::app::log_info("overlay unavailable");
   show_fps_ = settings.show_fps;
   return true;
 }
@@ -133,15 +122,11 @@ void DoomVideo::apply_settings(const AppSettings& settings) {
 }
 
 void DoomVideo::shutdown() {
-  if (overlay_ready_) {
-    overlay_.shutdown(); /* while the context is still current */
-    overlay_ready_ = false;
-  }
   if (batch_ready_) {
     gles2_batch_shutdown(); /* while the context is still current */
     batch_ready_ = false;
   }
-  video_.shutdown();
+  window_.close();
 }
 
 void DoomVideo::poll_host_events(HostInputState* out) {
@@ -159,7 +144,7 @@ void DoomVideo::poll_host_events(HostInputState* out) {
   out->closed = false;
 
   nbt::app::HostEvent ev;
-  while (video_.poll_event(&ev)) {
+  while (window_.video().poll_event(&ev)) {
     if (ev.type == nbt::app::HostEvent::kClose) {
       out->closed = true;
       continue;

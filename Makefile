@@ -40,7 +40,8 @@ COMMON_INC := $(NBT_SDK_INC) -Isrc -Isrc/prboom_compat -I$(PRBOOM_SRC)
 COMMON_DEFS := -DHAVE_CONFIG_H $(if $(HAS_DOOM1_WAD),,-DNBT_NO_EMBEDDED_DOOM1)
 
 HOST_CFLAGS := -std=gnu99 -O2 -Wall -Wextra -Wno-unused-parameter $(CFLAGS)
-HOST_CXXFLAGS := -std=c++11 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti $(CXXFLAGS)
+HOST_CXXFLAGS := -std=c++11 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti $(CXXFLAGS) \
+	$(NBT_SDK_UI_INC)
 PRBOOM_C_WARN := -std=gnu99 -O2 -w $(CFLAGS)
 PRBOOM_CXX_WARN := -std=c++11 -O2 -w -fno-exceptions -fno-rtti $(CXXFLAGS)
 
@@ -244,7 +245,7 @@ $(BUILD_DIR)/doom-unit-test: $(OBJ_DIR)/host/tests/doom_test.o \
 	$(CXX) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 $(BUILD_DIR)/doom-unit-asan: $(wildcard src/*.hpp) tests/doom_test.cpp $(UNIT_CXX_SRC) $(UNIT_C_SRC) src/wad_embed.S $(BUILD_DIR)/prboom-plus.wad $(HAS_DOOM1_WAD) $(NBT_SDK_FRONT_ASAN_LIBS)
-	$(CXX) $(COMMON_INC) $(COMMON_DEFS) -std=c++11 -O1 -g -fno-exceptions -fno-rtti \
+	$(CXX) $(COMMON_INC) $(NBT_SDK_UI_INC) $(COMMON_DEFS) -std=c++11 -O1 -g -fno-exceptions -fno-rtti \
 		-fsanitize=address,undefined -fno-omit-frame-pointer \
 		$(WAD_ASM_FLAGS) \
 		tests/doom_test.cpp $(UNIT_CXX_SRC) $(UNIT_C_SRC) src/wad_embed.S \
@@ -285,7 +286,7 @@ MOD_PRBOOM_CFLAGS := $(NBT_MOD_CFLAGS) -O2 -std=gnu99 -w $(COMMON_INC) $(COMMON_
 MOD_PRBOOM_CXXFLAGS := $(NBT_MOD_CXXFLAGS) -O2 -std=c++11 -w -fno-exceptions -fno-rtti $(COMMON_INC) $(COMMON_DEFS)
 MOD_OUR_CFLAGS := $(NBT_MOD_CFLAGS) -O2 -std=gnu99 -Wall -Wextra $(COMMON_INC) $(COMMON_DEFS)
 MOD_OUR_CXXFLAGS := $(NBT_MOD_CXXFLAGS) -O2 -std=c++11 -Wall -Wextra -fno-exceptions -fno-rtti $(COMMON_INC) \
-	$(COMMON_DEFS)
+	$(COMMON_DEFS) $(NBT_SDK_UI_INC)
 MOD_PRBOOM_OBJ := $(patsubst %.c,$(OBJ_DIR)/mod/prboom/%.o,$(PRBOOM_CORE_C)) \
 	$(patsubst %.cpp,$(OBJ_DIR)/mod/prboom/%.o,$(PRBOOM_CORE_CXX))
 MOD_OUR_OBJ := $(patsubst %.c,$(OBJ_DIR)/mod/%.o,$(OUR_C)) $(patsubst %.cpp,$(OBJ_DIR)/mod/%.o,$(OUR_CXX)) \

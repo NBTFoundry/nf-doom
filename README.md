@@ -77,7 +77,8 @@ combined, so unplugging a pad never releases a key the iDrive controller still
 holds. A disconnect, lost focus, a malformed state or 500 ms without one clears
 the gamepad's keys, and controls held while a pad connects count only once it
 was seen neutral. A notice names the pad when it is plugged in (Xbox
-controller, DualShock 4, DualSense) and says when it is removed. Which pads are
+controller, DualShock 4, DualSense) and says when it is removed; notices and
+the FPS count are in NBT Manager's look, theme and language. Which pads are
 supported is up to NBT Manager (`NBTFoundry/manager: docs/gamepad-bridge.md`).
 
 The bindings are tables in the NBT App SDK front end's profile format
@@ -192,7 +193,7 @@ with libwebp and ImageMagick).
 | `src/wad_vfs.*`, `src/wad_embed*` | WADs embedded in `.rodata` and the `/embedded/*` file system |
 | `src/i_*_nbt.cpp`, `src/main.cpp` | PrBoom+'s platform layer on the SDK |
 | `src/doom_settings.*` | Doom's settings and their mapping from the manager's values |
-| `src/doom_video.*` | Logical resolution, gamma, the GLES2 batch, the overlay (notices, FPS), host keyboard |
+| `src/doom_video.*` | Logical resolution, gamma, the GLES2 batch, the UI kit's page over the picture (notices, FPS), host keyboard |
 | `src/doom_input.hpp`, `src/doom_controls.*`, `src/input_idrive.*`, `src/input_gamepad.*` | Key codes, the bindings per pad family and for the controller, and their decoders |
 | `src/doom_log.*` | Log start-up |
 | `tests/` | Unit tests (`doom_test.cpp`) and integration tests (`test_doom.py`) |
@@ -208,4 +209,6 @@ Original NBTFoundry logos, artwork and screenshots are under **MPL-2.0**, includ
 
 PrBoom+ and its bundled components retain their upstream licenses and copyright notices. `assets/doom1.wad` is proprietary id Software shareware game data, not GPL-covered code; see `legal/doom-shareware.md` before distributing it.
 
-See [legal/README.md](legal/README.md) for third-party license notices.
+The SDK's UI kit draws the notices and the FPS badge with LVGL (MIT) and the
+Montserrat and Noto Sans CJK fonts (OFL-1.1). See
+[legal/README.md](legal/README.md) for third-party license notices.
