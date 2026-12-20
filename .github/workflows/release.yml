@@ -38,7 +38,7 @@ jobs:
 
   release:
     needs: pins
-    uses: NBTFoundry/manager/.github/workflows/app-release.yml@20b975c16b55de8f45cf5bb5f96d5a952c3c1e5e # manager nbt-original: build-x86 (move to the release that carries it)
+    uses: NBTFoundry/manager/.github/workflows/app-release.yml@035a09ae1dac28e032905082efa257f051613eff # manager v0.50.1
     permissions:
       contents: write
       packages: read

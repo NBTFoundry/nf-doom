@@ -25,8 +25,8 @@ rendering on the car's panel, sound and OPL2 music through the car's speakers, a
 the iDrive controller or a wired gamepad as input. Installed and launched through
 NBT Manager; built on the NBT App SDK.
 
-**Supported head units:** BMW NBT Evo (iDrive 6). Support for the earlier NBT
-may come later.
+**Supported head units:** BMW NBT Evo (iDrive 6). The [earlier NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
+has a separate beta build that uses software rendering.
 
 Part of [NBTFoundry](https://github.com/NBTFoundry):
 [manager](https://github.com/NBTFoundry/manager) ·
@@ -173,7 +173,7 @@ signs it with the apps key after a maintainer approves the run (the `release`
 environment, secret `APPS_SIGNING_KEY`, tags `v*` only) and publishes
 `doom-X.Y.Z.nbt` and `doom-X.Y.Z-x86.nbt` (the original NBT), sequence
 `X*1000000 + Y*1000 + Z`. Tests and release builds
-use the SDK commit in [release/sdk.ref](release/sdk.ref).
+use SDK 0.22.0, pinned in [release/sdk.ref](release/sdk.ref).
 
 ### The shareware WAD
 
