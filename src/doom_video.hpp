@@ -39,7 +39,10 @@ void compute_logical_resolution(int win_w, int win_h, int* out_w, int* out_h);
 /* The SDK's window (its UI kit's, in NBT Manager's theme and language) with
  * Doom's rendering set-up: the GLES2 shim's batch, viewport mapping and
  * gamma from the brightness setting; over Doom's frame, only when there is
- * one, a notice and the Show FPS counter. */
+ * one, a notice and the Show FPS counter. Where the display takes frames
+ * drawn by the CPU only (the original NBT: cpu_only()), PrBoom+'s software
+ * renderer draws at half the window's size and present() shows its frames,
+ * without the notice and the counter. */
 class DoomVideo {
  public:
   DoomVideo();
@@ -50,6 +53,9 @@ class DoomVideo {
   void begin_frame() {}
   /* The notice and the counter over Doom's frame, then the swap. */
   void swap();
+  /* cpu_only(): a frame of the software renderer, XRGB8888, `pitch` bytes a row. */
+  void present(const void* pixels, int width, int height, size_t pitch);
+  bool cpu_only() const { return cpu_; }
   void shutdown();
   /* One of the kit's texts at the bottom of the screen for 3 seconds (a pad
    * plugged in), in the language shown; logged in English. */
@@ -57,7 +63,7 @@ class DoomVideo {
 
   void poll_host_events(HostInputState* out);
 
-  bool ready() const { return window_.has_window() && batch_ready_; }
+  bool ready() const { return window_.has_window() && (batch_ready_ || cpu_); }
   int window_width() { return window_.video().window_width(); }
   int window_height() { return window_.video().window_height(); }
   int logical_width() const { return log_w_; }
@@ -68,10 +74,12 @@ class DoomVideo {
   DoomVideo& operator=(const DoomVideo&);
 
   void update_viewport_mapping(const AppSettings& settings);
+  void count_frame(uint64_t now);
 
   nbt::ui::Window window_;
   nbt::ui::Page page_;
   bool batch_ready_;
+  bool cpu_;
   bool show_fps_;
   int log_w_;
   int log_h_;

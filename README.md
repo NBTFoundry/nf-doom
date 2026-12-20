@@ -150,6 +150,11 @@ make APP_KEY=/path/to/apps-signing-key.pem package             # build/doom-<ver
 make vm-test                                                   # the SDK's VM under QEMU
 ```
 
+The original NBT (x86, `sdk/docs/native-apps.md`) runs the same sources: add
+`QNX_CPU=x86 BUILD_DIR=build/x86` to these three (`build/x86/doom-<version>-x86.nbt`).
+Its GPU has no shader compiler, so Doom draws with PrBoom+'s software renderer
+there and the runner shows the frames; no FPS counter or notices over the picture.
+
 `package` (also `doom-package`) signs the guest with NBT Manager's packer
 (`../manager/tools/package.py`, or `NBT_MGR_DIR`), described by
 `release/package.args`; `make package-args` writes the PrBoom+ version the pin
@@ -166,7 +171,8 @@ the guest build on every push and pull request. A `vX.Y.Z` tag runs
 builds the guest on a plain runner with the NBT toolchain (no private image),
 signs it with the apps key after a maintainer approves the run (the `release`
 environment, secret `APPS_SIGNING_KEY`, tags `v*` only) and publishes
-`doom-X.Y.Z.nbt`, sequence `X*1000000 + Y*1000 + Z`. Tests and release builds
+`doom-X.Y.Z.nbt` and `doom-X.Y.Z-x86.nbt` (the original NBT), sequence
+`X*1000000 + Y*1000 + Z`. Tests and release builds
 use the SDK commit in [release/sdk.ref](release/sdk.ref).
 
 ### The shareware WAD

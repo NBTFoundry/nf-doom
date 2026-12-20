@@ -324,7 +324,9 @@ guest: $(GUEST_APP)
 
 # --- The guest in the SDK's VM under QEMU (no GPU, no sound: both faked;
 # sdk/docs/native-apps.md for what its nbt-runner needs): a health check, then
-# the demo loop, which must draw frames and stop cleanly. ---
+# the demo loop, which must draw frames and stop cleanly. With QNX_CPU=x86
+# (the original NBT; BUILD_DIR=build/x86), the frames come from the
+# software renderer (fake-video). ---
 VM_PLAY := NBT_LAUNCH=user NBT_SURFACE=5 NBT_RUNNER_FAKE_GL=1 NBT_RUNNER_FAKE_AUDIO=1 NBT_DATA_DIR=/dev/shmem
 
 vm-test: $(NBT_SDK_RUNNER) $(GUEST_APP)
@@ -334,7 +336,7 @@ vm-test: $(NBT_SDK_RUNNER) $(GUEST_APP)
 		-c "waitfor /none 10" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
 		-c "$(VM_PLAY) nbt-runner --nbt-payload /proc/boot/$(notdir $(GUEST_APP)) &" \
 		-c "waitfor /none 60" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
-		-x 'stage: check' -x 'fake-gl: closed: [1-9][0-9]* frames' -x 'runner: guest exited status=0' \
+		-x 'stage: check' -x 'fake-(gl|video): closed: [1-9][0-9]* frames' -x 'runner: guest exited status=0' \
 		$^
 
 # release/package.args's PrBoom+ version (tools/package_version.py): again
@@ -345,16 +347,19 @@ package-args:
 # The package's executable: the guest, which NBT Manager's nbt-runner runs
 # (bridge 1.7, runner).
 PACKAGE_INPUT ?= $(GUEST_APP)
+# QNX_CPU=x86: the original NBT's package, doom-<version>-x86.nbt.
+PACKAGE_NAME := doom-$(APP_VERSION)$(if $(filter x86,$(QNX_CPU)),-x86).nbt
+PACKAGE_PLATFORM := $(if $(filter x86,$(QNX_CPU)),--platform qnx6.5-x86)
 
 doom-package: $(PACKAGE_INPUT)
 	@test -f "$(APP_KEY)" || { echo "APP_KEY must name the RSA signing key"; exit 1; }
 	@test -f "$(NBT_MGR_DIR)/tools/package.py" || { echo "NBT_MGR_DIR=$(NBT_MGR_DIR) has no tools/package.py"; exit 1; }
-	rm -f $(BUILD_DIR)/doom-$(APP_VERSION).nbt
-	python3 $(NBT_MGR_DIR)/tools/package.py @release/package.args \
+	rm -f $(BUILD_DIR)/$(PACKAGE_NAME)
+	python3 $(NBT_MGR_DIR)/tools/package.py @release/package.args $(PACKAGE_PLATFORM) \
 		--version "$(APP_VERSION)" \
 		--sequence "$(APP_SEQ)" \
 		--key "$(APP_KEY)" \
-		--output $(BUILD_DIR)/doom-$(APP_VERSION).nbt \
+		--output $(BUILD_DIR)/$(PACKAGE_NAME) \
 		$(PACKAGE_INPUT)
 
 package: doom-package

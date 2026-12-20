@@ -181,7 +181,9 @@ void I_InitScreenResolution(void) {
   snprintf(s_resolution, sizeof(s_resolution), "%dx%d", w, h);
   screen_resolutions_list[0] = s_resolution;
   screen_resolution = s_resolution;
-  V_InitMode(VID_MODEGL);
+  /* Where the display takes frames drawn by the CPU only (the original NBT),
+   * PrBoom+'s software renderer, in 32 bits: the frames as they are shown. */
+  V_InitMode(st && st->video && st->video->cpu_only() ? VID_MODE32 : VID_MODEGL);
   SCREENWIDTH = w;
   SCREENHEIGHT = h;
   SCREENPITCH = w * V_GetPixelDepth();
@@ -232,7 +234,12 @@ void I_UpdateVideoMode(void) {
 
   I_InitScreenResolution();
 
-  if (!g_gl_inited) {
+  if (V_GetMode() != VID_MODEGL) {
+    screens[0].not_on_heap = false;
+    V_AllocScreens();
+    R_InitBuffer(SCREENWIDTH, SCREENHEIGHT);
+    nbt::app::log_stage("running");
+  } else if (!g_gl_inited) {
     g_blend_requested = false;
     g_blend_overwrites = true;
     nbt::app::log_stage("gld_Init");
@@ -274,6 +281,16 @@ void I_UpdateNoBlit(void) {}
 void I_FinishUpdate(void) {
   if (V_GetMode() == VID_MODEGL) {
     gld_Finish();
+    return;
+  }
+  static int s_presented = 0;
+  nbt_doom::PlatformState* st = nbt_doom::platform_state();
+  if (st && st->video && screens[0].data) {
+    st->video->present(screens[0].data, SCREENWIDTH, SCREENHEIGHT, static_cast<size_t>(screens[0].byte_pitch));
+    if (!s_presented) {
+      s_presented = 1;
+      nbt::app::log_info("first frame presented");
+    }
   }
 }
 

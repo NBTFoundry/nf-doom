@@ -42,6 +42,7 @@ void compute_logical_resolution(int win_w, int win_h, int* out_w, int* out_h) {
 
 DoomVideo::DoomVideo()
     : batch_ready_(false),
+      cpu_(false),
       show_fps_(false),
       log_w_(640),
       log_h_(480),
@@ -62,14 +63,23 @@ void DoomVideo::notice(nbt::ui::kit::TextId id, const char* arg, uint64_t now_ms
   nbt::app::log_info("%s", logged);
 }
 
-void DoomVideo::swap() {
-  const uint64_t now = nbt::app::monotonic_ms();
+void DoomVideo::count_frame(uint64_t now) {
   ++frames_;
   if (now - fps_since_ms_ >= 1000) {
     fps_ = frames_;
     frames_ = 0;
     fps_since_ms_ = now;
   }
+}
+
+void DoomVideo::present(const void* pixels, int width, int height, size_t pitch) {
+  count_frame(nbt::app::monotonic_ms());
+  window_.video().present_pixels(pixels, width, height, pitch, nbt::app::kPixelsXrgb8888);
+}
+
+void DoomVideo::swap() {
+  const uint64_t now = nbt::app::monotonic_ms();
+  count_frame(now);
   /* Nothing over the frame (the usual case): no GL call at all. */
   page_.toast = notice_[0] && now < notice_until_ms_ ? notice_ : NULL;
   page_.badge = NULL;
@@ -100,6 +110,14 @@ bool DoomVideo::init(nbt::app::Lifecycle& lifecycle, const AppSettings& settings
    * as it set it: the notice and the counter put it back. */
   const nbt::ui::WindowConfig config = {"NBT Doom", 1280, 480, true, NULL, 0};
   if (!window_.open(lifecycle, config) || !window_.has_window()) return false;
+  show_fps_ = settings.show_fps;
+  cpu_ = window_.video().cpu_only();
+  if (cpu_) {
+    compute_logical_resolution(window_.video().window_width() / 2, window_.video().window_height() / 2, &log_w_,
+                               &log_h_);
+    nbt::app::log_info("video: frames drawn by the CPU, %dx%d", log_w_, log_h_);
+    return true;
+  }
   window_.keep_gl_state(true);
   compute_logical_resolution(window_.video().window_width(), window_.video().window_height(), &log_w_,
                              &log_h_);
@@ -111,13 +129,12 @@ bool DoomVideo::init(nbt::app::Lifecycle& lifecycle, const AppSettings& settings
     return false;
   }
   batch_ready_ = true;
-  show_fps_ = settings.show_fps;
   return true;
 }
 
 void DoomVideo::apply_settings(const AppSettings& settings) {
   show_fps_ = settings.show_fps;
-  if (!ready()) return;
+  if (!ready() || cpu_) return;
   update_viewport_mapping(settings);
 }
 
@@ -150,7 +167,7 @@ void DoomVideo::poll_host_events(HostInputState* out) {
       continue;
     }
     if (ev.type == nbt::app::HostEvent::kResize) {
-      gles2_set_viewport_mapping(ev.width, ev.height, log_w_, log_h_, 0, 0, ev.width, ev.height);
+      if (!cpu_) gles2_set_viewport_mapping(ev.width, ev.height, log_w_, log_h_, 0, 0, ev.width, ev.height);
       continue;
     }
     const bool down = (ev.type == nbt::app::HostEvent::kKeyDown);
