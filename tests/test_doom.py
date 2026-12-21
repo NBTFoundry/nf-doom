@@ -5,6 +5,7 @@
 import fcntl
 import os
 from pathlib import Path
+import re
 import select
 import shutil
 import socket
@@ -218,6 +219,68 @@ class NbtDoomIntegrationTest(unittest.TestCase):
             self.skipTest("Xvfb unavailable")
         self._run_xvfb_launch(sound_on=False)
         self._run_xvfb_launch(sound_on=True)
+
+    def _cpu_frame_sizes(self, show_fps):
+        """Frame sizes the desktop's CPU-only window (NBT_VIDEO_CPU, the
+        original NBT's path) showed in about two seconds of the demo loop."""
+        r_disp, w_disp = os.pipe()
+        os.set_inheritable(w_disp, True)
+        xvfb = subprocess.Popen(
+            ["Xvfb", "-displayfd", str(w_disp), "-screen", "0", "1280x480x24"],
+            pass_fds=(w_disp,),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        os.close(w_disp)
+        proc = None
+        try:
+            disp = os.read(r_disp, 32).decode().strip()
+            os.close(r_disp)
+            with tempfile.TemporaryDirectory() as td:
+                env = dict(os.environ)
+                env.update(
+                    DISPLAY=f":{disp}",
+                    NBT_LAUNCH="user",
+                    NBT_DATA_DIR=td,
+                    NBT_NO_AUDIO="1",
+                    NBT_SETTING_SOUND="off",
+                    NBT_SETTING_SHOW_FPS="on" if show_fps else "off",
+                    NBT_VIDEO_CPU="1280x480",
+                    NBT_VIDEO_CPU_LOG="1",
+                )
+                proc = subprocess.Popen(
+                    [str(HOST_BIN)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
+                )
+                time.sleep(2.0)
+                self.assertIsNone(proc.poll(), "Doom exited early in the CPU window")
+                proc.terminate()
+                _, err = proc.communicate(timeout=10)
+                log = err.decode(errors="replace")
+                self.assertIn("video: frames drawn by the CPU, 640x240", log)
+                # Frame 1 is the window's own black one, at its opening.
+                return re.findall(r"video: cpu frame (?!1 )\d+ (\d+x\d+) sum", log)
+        finally:
+            if proc is not None and proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5)
+            xvfb.terminate()
+            xvfb.wait(timeout=5)
+
+    def test_cpu_window_frames_and_fps_badge(self):
+        """The original NBT's path: PrBoom+'s 640x240 frames go to the display
+        as they are (shown at x2, no copy); with Show FPS the counter goes over
+        them, in a 1280x480 frame (Window::present_over)."""
+        if shutil.which("Xvfb") is None:
+            self.skipTest("Xvfb unavailable")
+        if not (ROOT / "assets" / "doom1.wad").exists():
+            self.skipTest("no doom1.wad to play the demo loop")
+        plain = self._cpu_frame_sizes(show_fps=False)
+        self.assertGreater(len(plain), 10)
+        self.assertEqual(set(plain), {"640x240"})
+        badge = self._cpu_frame_sizes(show_fps=True)
+        self.assertGreater(len(badge), 10)
+        self.assertIn("1280x480", set(badge))
+        self.assertTrue(set(badge) <= {"640x240", "1280x480"}, set(badge))
 
     def test_package_and_verify(self):
         """The package carries the guest (bridge 1.7, runner): a stand-in

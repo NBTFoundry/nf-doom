@@ -153,7 +153,8 @@ make vm-test                                                   # the SDK's VM un
 The original NBT (x86, `sdk/docs/native-apps.md`) runs the same sources: add
 `QNX_CPU=x86 BUILD_DIR=build/x86` to these three (`build/x86/doom-<version>-x86.nbt`).
 Its GPU has no shader compiler, so Doom draws with PrBoom+'s software renderer
-there and the runner shows the frames; no FPS counter or notices over the picture.
+there and the runner shows the frames, with the notices and the FPS counter over
+them. `NBT_VIDEO_CPU=1280x480 ./build/nbt-doom-host` runs that path on the desktop.
 
 `package` (also `doom-package`) signs the guest with NBT Manager's packer
 (`../manager/tools/package.py`, or `NBT_MGR_DIR`), described by

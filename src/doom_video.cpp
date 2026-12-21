@@ -72,15 +72,8 @@ void DoomVideo::count_frame(uint64_t now) {
   }
 }
 
-void DoomVideo::present(const void* pixels, int width, int height, size_t pitch) {
-  count_frame(nbt::app::monotonic_ms());
-  window_.video().present_pixels(pixels, width, height, pitch, nbt::app::kPixelsXrgb8888);
-}
-
-void DoomVideo::swap() {
-  const uint64_t now = nbt::app::monotonic_ms();
+void DoomVideo::fill_page(uint64_t now) {
   count_frame(now);
-  /* Nothing over the frame (the usual case): no GL call at all. */
   page_.toast = notice_[0] && now < notice_until_ms_ ? notice_ : NULL;
   page_.badge = NULL;
   if (show_fps_) {
@@ -89,6 +82,19 @@ void DoomVideo::swap() {
     nbt::ui::textf(fps_text_, sizeof(fps_text_), nbt::ui::kit::word(nbt::ui::kit::K_FPS), fps);
     page_.badge = fps_text_;
   }
+}
+
+void DoomVideo::present(const void* pixels, int width, int height, size_t pitch) {
+  const uint64_t now = nbt::app::monotonic_ms();
+  fill_page(now);
+  /* Nothing over the frame (the usual case): the frame alone, no copy. */
+  window_.present_over(nbt::ui::picture(pixels, width, height, pitch), page_, now);
+}
+
+void DoomVideo::swap() {
+  const uint64_t now = nbt::app::monotonic_ms();
+  fill_page(now);
+  /* Nothing over the frame (the usual case): no GL call at all. */
   window_.draw_over(page_, now);
   window_.video().swap();
 }

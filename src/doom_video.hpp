@@ -42,7 +42,7 @@ void compute_logical_resolution(int win_w, int win_h, int* out_w, int* out_h);
  * one, a notice and the Show FPS counter. Where the display takes frames
  * drawn by the CPU only (the original NBT: cpu_only()), PrBoom+'s software
  * renderer draws at half the window's size and present() shows its frames,
- * without the notice and the counter. */
+ * the notice and the counter over them (Window::present_over). */
 class DoomVideo {
  public:
   DoomVideo();
@@ -53,7 +53,8 @@ class DoomVideo {
   void begin_frame() {}
   /* The notice and the counter over Doom's frame, then the swap. */
   void swap();
-  /* cpu_only(): a frame of the software renderer, XRGB8888, `pitch` bytes a row. */
+  /* cpu_only(): a frame of the software renderer, XRGB8888, `pitch` bytes a
+   * row, with the notice and the counter over it, shown. */
   void present(const void* pixels, int width, int height, size_t pitch);
   bool cpu_only() const { return cpu_; }
   void shutdown();
@@ -75,6 +76,8 @@ class DoomVideo {
 
   void update_viewport_mapping(const AppSettings& settings);
   void count_frame(uint64_t now);
+  /* The frame counted; the notice and the counter set in page_. */
+  void fill_page(uint64_t now);
 
   nbt::ui::Window window_;
   nbt::ui::Page page_;
