@@ -20,12 +20,12 @@
        alt="Doom's first demo running on the head unit's 1440x540 panel">
 </p>
 
-PrBoom+ on the BMW NBT Evo (iDrive 6) head unit: hardware-accelerated OpenGL ES 2
+PrBoom+ on the BMW NBT EVO (iDrive 6) head unit: hardware-accelerated OpenGL ES 2
 rendering on the car's panel, sound and OPL2 music through the car's speakers, and
 the iDrive controller or a wired gamepad as input. Installed and launched through
 NBT Manager; built on the NBT App SDK.
 
-**Supported head units:** BMW NBT Evo (iDrive 6). The [original NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
+**Supported head units:** BMW NBT EVO (iDrive 6). The [NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
 has a separate beta build that uses software rendering.
 
 Part of [NBTFoundry](https://github.com/NBTFoundry):
@@ -150,7 +150,7 @@ make APP_KEY=/path/to/apps-signing-key.pem package             # build/doom-<ver
 make vm-test                                                   # the SDK's VM under QEMU
 ```
 
-The original NBT (x86, `sdk/docs/native-apps.md`) runs the same sources: add
+The NBT (x86, `sdk/docs/native-apps.md`) runs the same sources: add
 `QNX_CPU=x86 BUILD_DIR=build/x86` to these three (`build/x86/doom-<version>-x86.nbt`).
 Its GPU has no shader compiler, so Doom draws with PrBoom+'s software renderer
 there and the runner shows the frames, with the notices and the FPS counter over
@@ -172,7 +172,7 @@ the guest build on every push and pull request. A `vX.Y.Z` tag runs
 builds the guest on a plain runner with the NBT toolchain (no private image),
 signs it with the apps key after a maintainer approves the run (the `release`
 environment, secret `APPS_SIGNING_KEY`, tags `v*` only) and publishes
-`doom-X.Y.Z.nbt` and `doom-X.Y.Z-x86.nbt` (the original NBT), sequence
+`doom-X.Y.Z.nbt` and `doom-X.Y.Z-x86.nbt` (the NBT), sequence
 `X*1000000 + Y*1000 + Z`. Tests and release builds
 use SDK 0.23.0, pinned in [release/sdk.ref](release/sdk.ref).
 
