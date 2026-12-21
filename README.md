@@ -25,7 +25,7 @@ rendering on the car's panel, sound and OPL2 music through the car's speakers, a
 the iDrive controller or a wired gamepad as input. Installed and launched through
 NBT Manager; built on the NBT App SDK.
 
-**Supported head units:** BMW NBT Evo (iDrive 6). The [earlier NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
+**Supported head units:** BMW NBT Evo (iDrive 6). The [original NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
 has a separate beta build that uses software rendering.
 
 Part of [NBTFoundry](https://github.com/NBTFoundry):
