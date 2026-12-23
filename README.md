@@ -176,7 +176,7 @@ signs it with the apps key after a maintainer approves the run (the `release`
 environment, secret `APPS_SIGNING_KEY`, tags `v*` only) and publishes
 `doom-X.Y.Z.nbt` and `doom-X.Y.Z-x86.nbt` (the NBT), sequence
 `X*1000000 + Y*1000 + Z`. Tests and release builds
-use SDK 0.23.0, pinned in [release/sdk.ref](release/sdk.ref).
+use SDK 0.26.0, pinned in [release/sdk.ref](release/sdk.ref).
 
 ### The shareware WAD
 
