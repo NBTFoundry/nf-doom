@@ -254,6 +254,26 @@ void test_idrive_controller_states() {
   c.send(0);
   dec.poll_socket(fd, 3500, false);
 
+  /* The link lost while BACK is held: nobody let go, so no door and no step back. The next
+   * press, once it is back, works. */
+  for (int menu = 0; menu < 2; ++menu) {
+    const uint64_t at = 3600 + 150u * static_cast<unsigned>(menu);
+    rec.clear();
+    c.send(NBT_CONTROLLER_BACK);
+    dec.poll_socket(fd, at, menu != 0);
+    c.send(0, 0, false);
+    dec.poll_socket(fd, at + 40, menu != 0);
+    CHECK(rec.count == 0);
+    c.send(0);
+    dec.poll_socket(fd, at + 50, menu != 0);
+    CHECK(rec.count == 0);
+    c.send(NBT_CONTROLLER_BACK);
+    dec.poll_socket(fd, at + 60, menu != 0);
+    c.send(0);
+    dec.poll_socket(fd, at + 100, menu != 0);
+    CHECK(rec.count == 2 && rec.items[0].value == (menu ? kDoomKeyBackspace : kDoomKeySpace));
+  }
+
   /* invert_turn swaps the tilt's view turning, not the knob's strafing. */
   s.invert_turn = true;
   dec.set_settings(s);

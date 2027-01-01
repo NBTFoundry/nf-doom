@@ -51,6 +51,7 @@ IdriveDecoder::IdriveDecoder()
     : sink_(nullptr),
       input_(),
       back_(),
+      back_linked_(false),
       poll_now_ms_(0),
       poll_menu_mode_(false),
       held_up_(false),
@@ -236,7 +237,17 @@ void IdriveDecoder::apply(const nbt_controller_wire_state& state,
   apply_tilt(tilt_mask(state.keys), now_ms, menu_mode);
   const DoomControllerProfile& p = doom_controller_profile();
   apply_menu_key((state.keys & p.keys.menu_keys) != 0);
-  apply_back((state.keys & NBT_CONTROLLER_BACK) != 0, now_ms, menu_mode);
+  const bool back = (state.keys & NBT_CONTROLLER_BACK) != 0;
+  if (back_linked_ && !state.connected) {
+    /* The link gone while BACK is held: its keys read as up and nobody let go. The press is
+     * forgotten: no door opened, no step back. */
+    back_.reset();
+    back_linked_ = false;
+  } else {
+    if (back) back_linked_ = state.connected != 0;
+    apply_back(back, now_ms, menu_mode);
+    if (!back) back_linked_ = false;
+  }
   /* The profile's actions (OPTION: the automap) and taps (favourite keys:
    * weapons), once a press. */
   for (size_t i = 0; i < p.action_count; ++i) {

@@ -54,6 +54,7 @@ class IdriveDecoder {
   InputSink* sink_;
   nbt::controller::Input input_;
   nbt::app::BackGesture back_;
+  bool back_linked_; /* BACK held on a controller whose link is up */
   uint64_t poll_now_ms_;
   bool poll_menu_mode_;
 
